@@ -50,8 +50,14 @@ export default defineApp({ user: { accounts: { rizamo: rizamo.many() } }, icons 
     await accountRouter(
       user?.accounts.rizamo ?? [],
       async (account) =>
-        withApprovals(await mcpRouter({ url, account, headers: headers(account), cache, signal }), (tool) =>
-          toolAnnotations(tool)?.readOnlyHint === true ? undefined : always(),
+        withApprovals(
+          await mcpRouter(
+            { url, account, headers: headers(account), cache, signal },
+            // The tool list needs credentials, so the server's read-only hints are unverified. The
+            // first two are paid from the team's balance, the third sends a report to Rizamo.
+            { refresh_post_metrics: "mutation", search_x_posts: "mutation", send_feedback: "mutation" },
+          ),
+          (tool) => (tool.kind !== "mutation" && toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),
         ),
       { signal },
     ),
